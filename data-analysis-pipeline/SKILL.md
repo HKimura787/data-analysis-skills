@@ -126,6 +126,10 @@ Output: `analysis_table.csv` (+ `effort_table.csv` when applicable).
 - Descriptive statistics first (n, distribution, missingness of the analysis table itself).
 - Inferential work: hand off to the dedicated skills — `statistical-analysis`, `pymc` (Bayesian), `occupancy-and-detection` / domain skills where relevant.
 - Figures: hand off to `scientific-visualization`. Every figure states what was filtered out.
+- **Assertion before chart** (FT-style method, see References). For a figure that carries a conclusion, write its assertion first — the title is an assertion sentence ("3 of 8 divisions missed budget; overseas largest at −72"), not a description ("Trend of X") — then pick the chart type from the relationship the assertion is about (the 9 relationship categories of the FT Visual Vocabulary: deviation, correlation, ranking, distribution, change over time, magnitude, part-to-whole, spatial, flow), not from habit. Chart craft — replacing a bad chart type with a better one, bar ordering, color, direct labels — is out of scope here: follow `ft-chart-style` (slides: `academic-slide-rules`).
+- **Starting from numbers rather than an existing chart:** inspect the analysis table first (descriptives above) → write 3 candidate assertions → keep the single strongest; if the data cannot support a single assertion, keep 2 rival assertions, each with its own chart → recompute every number in the chosen assertion(s) by code (`data-analysis-check` 手順3, figure checks) → draw. Choosing which finding to headline does not reopen Stage 0: definitions, exclusions and unconfirmed-decision alternatives stay as fixed there (principle 5).
+- **Disclosing a post-hoc assertion depends on the mode.** Practical/exploratory mode (default): no disclosure needed for an assertion selected after seeing the data. Academic/confirmatory mode (papers and other work that claims to test pre-specified hypotheses): disclose in the caption or text that the focus was selected after seeing the data, or separate pre-specified-hypothesis figures from discovered ones. Fixing the specification in Stage 0 prevents p-hacking, not HARKing — they are different biases. The operative rule is `data-analysis-check` 手順3 (figure checks).
+- **Data-level figure rules** (these change what the figure says, so they belong to the pipeline, not to styling): drop total/subtotal rows from plotted data and state it (the total stays as the reconciliation anchor); draw missing values as gaps, never as 0, and compute totals/comparisons over a consistent set of series (the same rule as unobserved cells in Stage 4); do not put series of very different magnitude on one axis — split panels and state the scale difference in the panel headings; never round values away or drop inconvenient series to make a figure look better (that is fabrication, like any unlogged exclusion); what the source does not give is not written — a missing unit or period is shown as "not stated in source" (元資料に記載なし), an unknown indicator name is marked, never guessed (principle 3).
 - **Spreadsheet deliverables** (rule from Anthropic's xlsx skill): write formulas, never hardcoded computed results, so the sheet recalculates when inputs change; document every assumption and hardcoded number where the reader can see it; ship zero formula errors — and remember a clean recalculation proves formulas *evaluate*, not that they are *right*, so spot-check that a few formulas pull the expected values.
 - **Notebook deliverables** (convention from OpenAI's jupyter-notebook skill): small runnable cells, each with a short note of purpose and expected result; validate by running top to bottom; if execution is impossible, say so explicitly. Notebooks are for this stage only (descriptive statistics and figures): Stages 1–4 live in `pipeline.py`, or in the per-source scripts plus `integrate.py`, and a notebook's only input is `analysis_table.csv` — never clean or reshape inside a notebook. The code style above applies to notebook code too.
 
@@ -137,6 +141,7 @@ Run the companion `data-analysis-check` skill's 11-item verification on the resu
 - Independent recalculation of one headline number by a different route
 - Known-truth check: a few values (at least 3, one of them near an exclusion boundary) verified by hand from the raw file
 - Subtotals sum to totals; percentages to ~100% where they should
+- Figures and their assertion sentences: the figure checks in `data-analysis-check` 手順3 (every number in a title or caption recomputed — including "about 30% up", "over 80%", "2nd in the industry"; waterfall opening + sum of changes = closing; correlation coefficient, outliers and confounders checked before any scatter-plot claim, which supports correlation only)
 - Named pitfall sweep (catalog from Anthropic's validate-data, plus the domain pitfalls of `data-analysis-check`): **join explosion** (row gains at joins), **denominator shifting** (the base changes between compared numbers), **average of averages**, **incomplete-period comparison**, **timezone mismatch**, **survivorship / selection bias** (exclusions correlate with the outcome), **version mixing** (concatenating different revisions of retroactively updated statistics), **fiscal vs. calendar year mismatch**, **unit scale error** (ha vs. km², 0–1 vs. %)
 
 **Zero-base re-implementation (stakes tier 間違いが許されない only** — published estimates, government submissions): follow `data-analysis-check` 手順4 exactly; it is the canonical text. Pipeline-specific additions: compare the count ledger at **every stage** (raw → dedupe → parse → normalize → analysis table) and diff `analysis_table.csv` cell by cell. Never give the re-implementer the original code, **its ledger counts, or `procedure.md`** — counts shown in advance turn re-implementation into tracing. Agreement proves the implementation matches the specification, not that the specification is right (when both models err, they produce the same wrong answer ~60% of the time — the conditional figure defined in `data-analysis-check` 項目11), so one anchor outside the system is still required.
@@ -195,6 +200,8 @@ the R and Python templates must agree on it exactly.
 - Splitting a one-off analysis into modules/packages for hypothetical reuse
 - Normalizing many sources in one script or loop and checking only the combined result
 - Presenting results before the Stage-6 count reconciliation
+- Writing a figure title whose numbers were not recomputed from the data, or carrying over an existing chart's title without checking it against the data
+- Plotting a total row as a category, or drawing a missing value as 0
 
 ## Template
 
@@ -212,10 +219,12 @@ planted-defect fixture — verified 2026-11-24: identical clean-table rows,
 analysis tables, and exclusion reason codes. The R template requires a UTF-8
 locale and stops otherwise.
 
-## References (official skills consulted for this design)
+## References (official skills and sources consulted for this design)
 
 - Anthropic, [knowledge-work-plugins — data plugin](https://github.com/anthropics/knowledge-work-plugins/tree/main/data) (`explore-data`: column classification and profiling questions; `validate-data`: pre-delivery QA and the named pitfall catalog)
 - Anthropic, [skills — xlsx](https://github.com/anthropics/skills/tree/main/skills/xlsx) (formulas over hardcoded results; zero formula errors; documented assumptions)
 - OpenAI, [skills — jupyter-notebook](https://github.com/openai/skills/tree/main/skills/.curated/jupyter-notebook) (small runnable cells, top-to-bottom validation)
 - K-Dense-AI, [scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills) (`exploratory-data-analysis`: audit-only stance, never auto-modify raw data)
 - baratadiego, [ecological-agent-skills](https://github.com/baratadiego/ecological-agent-skills) (camera-trap-processing: independence threshold, effort rules, detection history)
+- ふじくるり (@fujikururi), two X Articles on an FT-style (Financial Times) chart method — only the publicly visible parts were used; the full prompts are paywalled (Stage 5 assertion-first and data-level figure rules; figure checks delegated to `data-analysis-check`)
+- Financial Times, [Visual Vocabulary](https://github.com/Financial-Times/chart-doctor/tree/main/visual-vocabulary) (chart types classified by the relationship to show, 9 categories)
